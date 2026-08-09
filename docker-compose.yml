@@ -1,0 +1,48 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-norma_search}
+      POSTGRES_USER: ${POSTGRES_USER:-norma}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-norma}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-norma} -d $${POSTGRES_DB:-norma_search}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    image: ghcr.io/astral-sh/uv:python3.12-bookworm-slim
+    working_dir: /workspace/backend
+    environment:
+      NORMA_APP_ENV: ${NORMA_APP_ENV:-development}
+      NORMA_DATABASE_URL: "postgresql+asyncpg://${POSTGRES_USER:-norma}:${POSTGRES_PASSWORD:-norma}@postgres:5432/${POSTGRES_DB:-norma_search}"
+      NORMA_SOURCE_DATA_DIR: /workspace/data/sources
+    volumes:
+      - .:/workspace:z
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: sh -c "uv run alembic upgrade head && uv run uvicorn norma_search.main:app --host 0.0.0.0 --port 8000 --reload"
+
+  frontend:
+    image: node:22-bookworm-slim
+    working_dir: /workspace/frontend
+    volumes:
+      - .:/workspace:z
+      - frontend_node_modules:/workspace/frontend/node_modules
+    ports:
+      - "5173:5173"
+    depends_on:
+      - backend
+    command: sh -c "npm install && npm run dev"
+
+volumes:
+  postgres_data:
+  frontend_node_modules:

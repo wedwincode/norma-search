@@ -33,9 +33,9 @@ Recall@5 >= 90%
 
 ## Project Status
 
-The project is currently in the initial implementation stage.
+Milestone 1 repository and infrastructure bootstrap is implemented.
 
-The architecture and MVP scope are defined before implementation so that development can proceed through small, testable milestones.
+The project currently includes a minimal FastAPI backend, Typer CLI, Alembic setup, PostgreSQL with pgvector infrastructure, and a minimal React/Vite frontend shell. Document downloading, parsing, ingestion, search, embeddings, and document viewing are intentionally not implemented yet.
 
 ## Technology Stack
 
@@ -249,14 +249,54 @@ Conceptual routes:
 
 The repository is designed for incremental development with automated validation.
 
-Planned top-level commands:
+Copy the example environment file if you want local overrides:
+
+```bash
+cp .env.example .env
+```
+
+Start the development stack:
 
 ```bash
 make dev
+```
+
+This starts:
+
+- PostgreSQL with pgvector on port `5432`;
+- the FastAPI backend on port `8000`;
+- the Vite frontend on port `5173`.
+
+Run the canonical validation command:
+
+```bash
 make check
 ```
 
-`make dev` should start the local development environment.
+Backend dependencies are managed with `uv` from `backend/pyproject.toml`.
+
+Useful backend commands:
+
+```bash
+cd backend
+uv run uvicorn norma_search.main:app --reload
+uv run alembic upgrade head
+uv run norma version
+```
+
+Useful frontend commands:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+The backend health endpoint is available at:
+
+```text
+GET /api/health
+```
 
 `make check` should become the canonical validation command and include formatting, linting, type checking, and the default automated test suite.
 
